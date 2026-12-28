@@ -14,11 +14,13 @@ export const assertMaxRetries = (attempts, maxRetries) => {
 
 export const wait = (ms) => new Promise((r) => (ms ? setTimeout(r, ms) : r()));
 
-export const getDelay = (baseMillis, attempt) => {
+export const getDelay = (baseMillis, attempt, maxBackoff = Number(process.env.MAX_BACKOFF_MILLIS) || 5000) => {
   if (!attempt) return 0;
-  const expBackoff = 2 ** attempt;
-  const finalBackoff = expBackoff + Math.round(Math.random() * baseMillis);
-  return baseMillis + finalBackoff;
+
+  const expBackoff = baseMillis * 2 ** (attempt - 1);
+  const jitter = Math.round(Math.random() * baseMillis);
+
+  return Math.min(expBackoff, maxBackoff - baseMillis) + jitter;
 };
 
 export const defaultBackoffDelay = (attempt) => getDelay(Number(process.env.BASE_BACKOFF_MILLIS) || 200, attempt);
